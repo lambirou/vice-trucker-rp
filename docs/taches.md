@@ -57,7 +57,7 @@ Instantané relevé dans le dépôt au 30 décembre 2026. La version affichée d
 
 ## T-01 — Socle technique et environnement de référence
 
-Statut — Partiellement réalisé. Le chargement de ViceJS, la compilation et le prototype d’attelage existent. Les contrôles de conflit et l’évaluation de la version 0.38.1 restent à rejouer proprement.
+Statut — Partiellement réalisé. Le chargement de ViceJS, la compilation et le prototype d’attelage existent. Au 30 décembre 2026, les trois démarrages sans prototype et un démarrage avec prototype sont consignés dans les [essais T-01](essais/t01-environnement.md). La commande de dépôt configurable est implémentée et testée hors jeu. Les essais interactifs et l’évaluation de ViceHook 0.38.1 restent à faire.
 
 Dépendances — Aucune.
 
@@ -66,9 +66,11 @@ Dépendances — Aucune.
 - [x] Compiler le projet en TypeScript strict avec les types de la version ciblée et produire un script autonome sans import résiduel à la racine de mods/js.
 - [x] Vérifier le chargement du plugin et du script dans ViceHook.log.
 - [x] Isoler les appels ViceJS dans des adaptateurs et garder les règles testables hors jeu.
-- [ ] Effectuer trois démarrages sans le prototype puis trois avec lui. Comparer les journaux de chargement.
+- [x] Effectuer trois démarrages sans le prototype et comparer les journaux de chargement. Résultats dans les [essais T-01](essais/t01-environnement.md).
+- [ ] Effectuer trois démarrages avec le prototype et comparer les journaux. Un démarrage sur trois réussi au 30 décembre 2026 ; deux restent à faire.
 - [ ] Essayer pendant ces démarrages l’ouverture de VISE, le klaxon et les raccourcis du prototype, afin de relever les conflits de chargement et de touches.
-- [ ] Implémenter une commande configurable et confirmer les touches libres pour une future interaction au dépôt. F4 est occupée par VISE et F5 par le mode à pied à ce stade.
+- [x] Implémenter une commande configurable pour une future interaction au dépôt, avec preuve journalisée et tests automatisés. Touche par défaut F6, configuration à la compilation dans `vtrp.config.json`, 33 tests réussis, bundle redéployé. La touche n’a pas encore été éprouvée en jeu réel.
+- [ ] Confirmer en jeu les touches libres retenues pour le dépôt et relever les conflits éventuels avec VISE, le klaxon et les raccourcis du prototype. F4 a ouvert la carte du jeu pendant B1, F5 reste occupée par le mode à pied et le commentaire de `bindings.ini` mentionne F6 pour le verrouillage du curseur.
 - [ ] Évaluer ViceHook 0.38.1 sur un profil de test avant de multiplier les créations de véhicules. Fermer complètement le jeu après un échec de création avant tout rechargement de sauvegarde.
 - [ ] Consigner pour chaque essai la version du jeu, la version de Vodka Continued, la version de ViceHook, le mode Legacy ou équivalent, les gabarits utilisés et les blocages observés.
 
@@ -139,7 +141,7 @@ Décision — Si le seuil passe pour la semi sur un couple donné, autoriser ce 
 
 ## T-04 — Reconnaître les sites et les circuits
 
-Statut — À faire. Le fichier local freight.txt fournit quatre-vingt-onze positions approximatives comme base de repérage. Aucun site n’est encore validé par une visite avec le gabarit visé.
+Statut — À faire. Le fichier local freight.txt fournit quatre-vingt-onze positions approximatives comme base de repérage. La [préparation T-04](essais/t04-reconnaissance.md) donne une liste courte indicative et les distances à vol d’oiseau. Aucune visite avec le gabarit visé n’a encore été réalisée, aucun site n’est validé.
 
 Dépendances — Aucune pour la reconnaissance en porteur. T-03 pour l’ajout d’un couple semi-remorque au périmètre autorisé.
 

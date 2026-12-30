@@ -1,13 +1,8 @@
 import type { Command, Display, Notice } from "../application/ports";
 import type { HitchState, Refusal } from "../domain/hitch";
 import { VERSION } from "../version";
-
-const commands: readonly Command[] = ["truck", "trailer", "status", "attach", "detach", "reset", "probe", "diagnostics"];
-
-function readCommand(): Command | null {
-    if (!vh.keyDown(0x11) && !vh.keyDown(0xa2) && !vh.keyDown(0xa3)) return null;
-    return commands.find((_, index) => vh.keyPressed(0x31 + index)) ?? null;
-}
+import { CONFIG } from "../config/runtime";
+import { createInput } from "./input";
 
 const notices: Record<Notice, string> = {
     reset: "Suivi remis à zéro. Véhicules conservés.",
@@ -71,9 +66,11 @@ export const display: Display = {
 
 export function run(session: { readonly monitoring: boolean; tick(command: Command | null, now: number): void }) {
     let paused = false;
+    const input = createInput(vh, CONFIG);
     vh.onTick(() => {
         try {
-            const command = readCommand();
+            const command = input.command();
+            if (input.depotRequested()) log("Interaction dépôt demandée (" + CONFIG.depotKey.name + "), action à venir");
             if (paused && command !== "reset") return;
             if (!command && !session.monitoring) return;
             session.tick(command, command === "reset" ? 0 : vh.native("MISC::GET_GAME_TIMER"));

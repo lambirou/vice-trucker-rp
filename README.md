@@ -89,3 +89,18 @@ npm test
 ```
 
 La commande de test reconstruit le bundle avant de lancer la suite Node.
+
+## Architecture et conventions
+
+Les dépendances vont des adaptateurs vers l’application et de l’application vers le domaine. Le point d’entrée assemble les composants. Le bundle reste un seul fichier autonome.
+
+| Emplacement | Responsabilité |
+|---|---|
+| [Domaine](src/domain/hitch.ts) | Règles pures de vitesse, distance, angle et cohérence des indicateurs. Aucun accès au moteur, au clavier ou au texte affiché. |
+| [Session](src/application/session.ts) | Suivi de la paire, demandes du joueur, surveillance périodique et contrôle différé. Chaque instance possède son état. |
+| [Contrats](src/application/ports.ts) | Interfaces Fleet, Coupling et Display fournies à la session. Les identifiants des véhicules restent opaques. |
+| [Adaptateur véhicules](src/adapters/vehicles.ts) | Appels natifs, modèles, comparaison des deux composantes BigInt et mesures. |
+| [Adaptateur de session](src/adapters/vicejs.ts) | Raccourcis, horloge, gestion des erreurs, textes et journal. |
+| [Point d’entrée](src/main.ts) | Injection des implémentations et démarrage. |
+
+Pour modifier une condition de dételage, commencer par un test dans tests/domain.test.cjs. Pour remplacer un appel natif, modifier l’adaptateur et vérifier le bundle avec le faux moteur de tests/hitch.test.cjs. La compilation contrôle le domaine seul, puis le cœur sans les déclarations ViceJS, puis le projet entier. Une future sauvegarde de carrière aura son propre contrat quand son premier cas d’usage sera défini.

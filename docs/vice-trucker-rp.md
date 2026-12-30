@@ -9,7 +9,9 @@ tags:
 ---
 # Vice Trucker RP
 
-**Étude de faisabilité et cahier de prototype · 30 décembre 2026 · Projet personnel envisagé**
+**Étude de faisabilité du 30 décembre 2026**
+
+Cette étude décrit les hypothèses initiales. Le [README](../README.md) présente la version disponible et le [compte rendu de la 0.0.2](tests-0.0.2.md) détaille les essais réalisés depuis.
 
 ## Objectif
 
@@ -56,7 +58,7 @@ Les commentaires sont des témoignages individuels. L’analyse du mod historiqu
 
 Ces constats reposent sur une lecture statique locale. Aucun lancement, changement d’option ou test physique pendant cette étude. Le commentaire de ViceJobs sur la lecture de l’attelage décrit sa propre implémentation. Il ne démontre aucune impossibilité générale sur les versions ultérieures.
 
-**Piste technique à privilégier.** Roland maîtrise mieux JavaScript et TypeScript que Lua. Le journal ViceHook confirme le chargement de ViceJS.asi lors d’une session antérieure. Vérifier avec un script compilé minimal que le joueur, le véhicule, les repères et la persistance sont accessibles. Isoler ces appels du cœur TypeScript pour tester les contrats hors jeu. Réévaluer Lua si une fonction indispensable manque.
+**Piste technique à privilégier.** Le journal ViceHook confirme le chargement de ViceJS.asi lors d’une session antérieure. Vérifier avec un script compilé minimal que le joueur, le véhicule, les repères et la persistance sont accessibles. Isoler ces appels du cœur TypeScript pour tester les contrats hors jeu. Réévaluer Lua si une fonction indispensable manque.
 
 ### Audit ViceJS du 30 décembre 2026
 
@@ -90,7 +92,9 @@ Le code de ViceJS compare les noms complets, passe les cellules brutes par valeu
 
 **Preuves en jeu publiées.** Le [journal LARP du 25 décembre](https://github.com/0x000NULL/vicehook/blob/v0.38.0/docs/compat/larp-20261225-names.txt) confirme 2/2 observations côté tracteur et 3/3 côté remorque, y compris le résultat négatif lorsqu’on interroge le tracteur comme une remorque. Ce sont des observations de l’équipe du SDK dans un autre environnement. Elles ne valident pas les commandes. Le [dossier des noms](https://github.com/0x000NULL/vicehook/blob/v0.38.0/data/native-names.json#L11891-L11907) documente 16 appels dans six programmes pour le dételage, sur le véhicule tracteur. La [relation entre deux véhicules](https://github.com/0x000NULL/vicehook/blob/v0.38.0/data/native-names.json#L1919-L1933) est décrite à partir du cas d’une dépanneuse. Tester en premier le tracteur puis la remorque comme arguments. Ne pas présumer que la sellette d’une semi utilise cette relation.
 
-**Validation physique du 30 décembre 2026.** Vodka Continued 1.1.5 en mode Legacy, ViceHook 0.38.0, ViceJS. Le Hauler et la remorque trailers du prototype 0.0.1 ont été créés par le mod. Roland observe l’attelage automatique en reculant vers la remorque. ViceHook.log confirme 0/0 à 14 m puis 1/1 à 7,5 m sans commande ATTACH du mod. Deux DETACH via Ctrl+5 passent les indicateurs du tracteur et de la remorque de 1/1 à 0/0 en moins de 100 ms, toujours à 0/0 au contrôle à 1,5 s. Un dételage physique est confirmé visuellement par Roland. Entre les deux DETACH, les indicateurs reviennent à 1/1 à 5,4 m sans ATTACH journalisé du mod. La cause exacte reste inconnue et la proximité immédiate est suspectée. À 21 h 47 min 14 s, un ATTACH manuel via Ctrl+4 est suivi de 1/1 mais l’angle passe de 0° à 57° en 0,6 s, cette commande reste expérimentale. La répétabilité du dételage reste à valider avec la séquence dédiée. Réussite du prototype 0.0.1 pour ce couple de véhicules.
+**Validation physique du 30 décembre 2026.** Vodka Continued 1.1.5 en mode Legacy, ViceHook 0.38.0, ViceJS. Le Hauler et la remorque trailers du prototype 0.0.1 ont été créés par le mod. Le joueur observe l’attelage automatique en reculant vers la remorque. ViceHook.log confirme 0/0 à 14 m puis 1/1 à 7,5 m sans commande ATTACH du mod. Deux DETACH via Ctrl+5 passent les indicateurs du tracteur et de la remorque de 1/1 à 0/0 en moins de 100 ms, toujours à 0/0 au contrôle à 1,5 s. Un dételage physique est confirmé visuellement par le joueur. Entre les deux DETACH, les indicateurs reviennent à 1/1 à 5,4 m sans ATTACH journalisé du mod. La cause exacte reste inconnue et la proximité immédiate est suspectée. À 21 h 47 min 14 s, un ATTACH manuel via Ctrl+4 est suivi de 1/1 mais l’angle passe de 0° à 57° en 0,6 s, cette commande reste expérimentale. La répétabilité du dételage reste à valider avec la séquence dédiée. Réussite du prototype 0.0.1 pour ce couple de véhicules.
+
+**Mise à jour du prototype 0.0.2.** La surveillance automatique lit les deux indicateurs natifs toutes les 250 ms. Deux relevés successifs concordants confirment un attelage (1/1) ou un dételage (0/0). Un état mixte est signalé comme ambigu sans modifier l’état confirmé. Ctrl+4 et Ctrl+5 sont désactivés en fonctionnement normal et ne forcent le couplage qu’après activation du mode diagnostic par Ctrl+8. Les [essais en jeu](tests-0.0.2.md) ont confirmé trois dételages natifs sur trois avec la croix droite et quatre détections d’attelage.
 
 #### Protocole de validation physique
 
@@ -106,7 +110,7 @@ Le code de ViceJS compare les noms complets, passe les cellules brutes par valeu
 
 ## 3. Première tournée jouable
 
-Roland joue très régulièrement à Euro Truck Simulator 2. Proposition à tester en complément du circuit court, une tournée longue sans interruption imposée, avec choix du fret au départ, manœuvre de précision facultative et recherche d’un chargement de retour. Comparer le plaisir de conduite et l’envie de repartir entre les deux formats.
+Inspiration Euro Truck Simulator 2. Proposition à tester en complément du circuit court, une tournée longue sans interruption imposée, avec choix du fret au départ, manœuvre de précision facultative et recherche d’un chargement de retour. Comparer le plaisir de conduite et l’envie de repartir entre les deux formats.
 
 **« Avant le coup de feu » — 12 à 18 minutes visées, à chronométrer.** Le premier écran présente un client, un chargement, un délai, la somme garantie à réception, la prime et les conditions d’annulation.
 
@@ -236,11 +240,10 @@ Décider de poursuivre si au moins quatre personnes terminent sans assistance, t
 
 - [Trucking Missions 1.5, Guadmaz](https://www.gta5-mods.com/scripts/trucking-missions) — description, historique, extensions communautaires et commentaires.
 - [Rockstar Games, Leonida](https://www.rockstargames.com/VI/only-in-leonida/leonida-keys) — cadre géographique général. Les quais et durées restent à reconnaître.
-- [Copie locale de ViceJobs](<file:///F:/Games/Grand%20Theft%20Auto%20VI/six-launcher/apps/vodka-continued/mods/scripts/vicejobs/main.lua>) — version relevée dans manifest.ini. Voir aussi CHANGELOG.md, README.md, freight.txt, LICENSE et NOTICE.md. Le code porte une licence MIT. L’en-tête des lieux mentionne également des données CC BY 4.0. Pour une publication, tenir un registre de provenance et relever ses propres quais.
+- ViceJobs (copie locale) — version relevée dans manifest.ini. Voir aussi CHANGELOG.md, README.md, freight.txt, LICENSE et NOTICE.md. Le code porte une licence MIT. L’en-tête des lieux mentionne également des données CC BY 4.0. Pour une publication, tenir un registre de provenance et relever ses propres quais.
 - Aucune reprise des missions, textes, marques graphiques ou binaires du mod d’origine prévue. Les choix de conception, valeurs, seuils et estimations sont des propositions, sans engagement de développement.
-
-Configuration de référence dans [[Vodka Continued - installer des mods ViceHook et VISE]]. Retour à [[Perso]].
 
 ## Journal du projet
 
-- 2026-12-30 — Idée de Vice Trucker RP et étude initiale. Développement à décider après reconnaissance. Aucun mod installé ou modifié pour cette étude.
+- 2026-12-30 — Idée de Vice Trucker RP et étude initiale. Le prototype 0.0.1 a ensuite permis un premier essai physique.
+- 2026-12-30 — Détection automatique en 0.0.2 et [résultats de la session](tests-0.0.2.md).

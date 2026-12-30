@@ -1,8 +1,10 @@
 import type { HitchState, Operation, Refusal } from "../domain/hitch";
+import type { CouplingEvent } from "../domain/coupling";
 
-export type Command = Operation | "truck" | "trailer" | "status" | "probe" | "reset";
+export type Command = Operation | "truck" | "trailer" | "status" | "probe" | "reset" | "diagnostics";
 export type Notice = "reset" | "lostTruck" | "lostTrailer" | "busy" | "needPair" |
-    "notOnFoot" | "driver" | "stop" | "occupied" | "failed" | "truck" | "trailer" | "pending" | "sent";
+    "notOnFoot" | "driver" | "stop" | "occupied" | "failed" | "truck" | "trailer" | "pending" | "sent" |
+    "diagnosticOnly" | "diagnosticsOn" | "diagnosticsOff";
 
 // The application only retains opaque session handles. The adapter owns their representation.
 export interface Fleet<Id> {
@@ -25,6 +27,7 @@ export interface Coupling<Id> {
 export interface Display {
     notice(message: Notice): void;
     status(state: HitchState): void;
+    transition(event: Exclude<CouplingEvent, "none">, state: HitchState): void;
     refused(reason: Refusal, state: HitchState): void;
     requested(operation: Operation, state: HitchState): void;
     result(consistent: boolean, state: HitchState): void;

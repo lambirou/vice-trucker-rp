@@ -1,6 +1,6 @@
 # Persistance de la carrière
 
-La version 0.0.1 garde uniquement les références de la session. ViceJS 0.38.0 ne fournit aucune API de fichiers au script. Le journal de diagnostic ne doit pas servir de base de données.
+Le prototype 0.0.2 garde uniquement les références de la session. ViceJS 0.38.0 ne fournit aucune API de fichiers au script. Le journal de diagnostic ne doit pas servir de base de données.
 
 ## Piste de contribution à ViceJS
 

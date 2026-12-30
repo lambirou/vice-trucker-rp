@@ -1,7 +1,8 @@
 import type { Command, Display, Notice } from "../application/ports";
 import type { HitchState, Refusal } from "../domain/hitch";
+import { VERSION } from "../version";
 
-const commands: readonly Command[] = ["truck", "trailer", "status", "attach", "detach", "reset", "probe"];
+const commands: readonly Command[] = ["truck", "trailer", "status", "attach", "detach", "reset", "probe", "diagnostics"];
 
 function readCommand(): Command | null {
     if (!vh.keyDown(0x11) && !vh.keyDown(0xa2) && !vh.keyDown(0xa3)) return null;
@@ -20,9 +21,12 @@ const notices: Record<Notice, string> = {
     occupied: "Remorque déjà suivie ou tracteur occupé.",
     failed: "Création refusée. Voir ViceHook.log.",
     truck: "Montez dans le Hauler puis Ctrl+2.",
-    trailer: "Remorque créée. Ctrl+3 pour les mesures.",
+    trailer: "Remorque créée. Surveillance automatique active. Ctrl+3 pour les mesures.",
     pending: "Vérification en cours.",
-    sent: "Commande envoyée. Contrôle dans 1,5 s."
+    sent: "Commande diagnostic envoyée. Contrôle dans 1,5 s.",
+    diagnosticOnly: "Commandes actives réservées aux diagnostics. Ctrl+8 pour activer.",
+    diagnosticsOn: "Diagnostics actifs : Ctrl+4 attacher, Ctrl+5 dételer. Ctrl+8 quitter.",
+    diagnosticsOff: "Diagnostics désactivés. Détection automatique active."
 };
 
 const refusals: Record<Refusal, string> = {
@@ -51,9 +55,17 @@ function say(message: string) {
 export const display: Display = {
     notice: id => say(notices[id]),
     status: state => say(info(state)),
+    transition(event, state) {
+        if (event === "baseline") {
+            return say("Surveillance active : remorque " + (state.pulling && state.pulled ? "attelée" : "détachée") + ". " + info(state));
+        }
+        if (event === "attached") return say("ATTELAGE DÉTECTÉ. " + info(state));
+        if (event === "detached") return say("DÉTELAGE DÉTECTÉ. " + info(state));
+        return say("État d’attelage ambigu, dernier état confirmé conservé. " + info(state));
+    },
     refused: (reason, state) => say(refusals[reason] + " " + info(state)),
-    requested: (op, state) => log(op.toUpperCase() + " " + info(state)),
-    result: (consistent, state) => say((consistent ? "Indices concordants, vérifier visuellement. " : "Résultat non confirmé. ") + info(state)),
+    requested: (op, state) => log("DIAGNOSTIC " + op.toUpperCase() + " " + info(state)),
+    result: (consistent, state) => say((consistent ? "Diagnostic : indicateurs concordants, vérifier visuellement. " : "Diagnostic : résultat non confirmé. ") + info(state)),
     probe: (forward, reverse) => say("Sonde expérimentale T→R " + Number(forward) + " / R→T " + Number(reverse))
 };
 
@@ -71,5 +83,5 @@ export function run(session: { readonly monitoring: boolean; tick(command: Comma
             log("Erreur : " + String(error) + ". Ctrl+6 pour réinitialiser.");
         }
     });
-    log("Vice Trucker RP 0.0.1 prêt. Ctrl+1 à pied.");
+    log("Vice Trucker RP " + VERSION + " prêt. Ctrl+1 à pied. Attelage et dételage natifs détectés automatiquement. Ctrl+8 : diagnostics.");
 }

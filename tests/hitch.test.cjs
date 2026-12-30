@@ -13,7 +13,7 @@ const CTRL = 0x11;
 const ATTACH = "VEHICLE::ATTACH_VEHICLE_TO_TRAILER";
 const DETACH = "_UNNAMED::DETACH_VEHICLE_FROM_TRAILER";
 
-function createGame({ ignoreAttach = false, trailerAngle = Math.PI / 2 } = {}) {
+function createGame({ ignoreAttach = false, ignoreDetach = false, trailerAngle = Math.PI / 2 } = {}) {
     const calls = [];
     const spawns = [];
     const messages = [];
@@ -22,7 +22,8 @@ function createGame({ ignoreAttach = false, trailerAngle = Math.PI / 2 } = {}) {
     let vehicle = EMPTY;
     let speed = 0;
     let time = 0;
-    let attached = false;
+    let truckAttached = false;
+    let trailerAttached = false;
     let tick;
     let down = new Set();
     let pressed = new Set();
@@ -47,11 +48,21 @@ function createGame({ ignoreAttach = false, trailerAngle = Math.PI / 2 } = {}) {
                 return { x: p.x + o.x, y: p.y + o.y, z: p.z + o.z };
             }
             case "MISC::GET_GAME_TIMER": return time;
-            case "VEHICLE::IS_VEHICLE_ATTACHED_TO_TRAILER":
-            case "VEHICLE::VI_IS_VEHICLE_ATTACHED_AS_TRAILER": return attached;
-            case "VEHICLE::VI_IS_VEHICLE_ATTACHED_TO_VEHICLE": return attached;
-            case ATTACH: attached = !ignoreAttach; return;
-            case DETACH: attached = false; return;
+            case "VEHICLE::IS_VEHICLE_ATTACHED_TO_TRAILER": return truckAttached;
+            case "VEHICLE::VI_IS_VEHICLE_ATTACHED_AS_TRAILER": return trailerAttached;
+            case "VEHICLE::VI_IS_VEHICLE_ATTACHED_TO_VEHICLE": return truckAttached && trailerAttached;
+            case ATTACH:
+                if (!ignoreAttach) {
+                    truckAttached = true;
+                    trailerAttached = true;
+                }
+                return;
+            case DETACH:
+                if (!ignoreDetach) {
+                    truckAttached = false;
+                    trailerAttached = false;
+                }
+                return;
             default: throw new Error("Unexpected native: " + name);
         }
     }
@@ -93,10 +104,13 @@ function createGame({ ignoreAttach = false, trailerAngle = Math.PI / 2 } = {}) {
 
     return {
         calls, spawns, messages, frame, press,
-        wait() { for (let i = 0; i < 100; i++) frame(); },
+        wait(frames = 100) { for (let i = 0; i < frames; i++) frame(); },
+        clearMessages() { messages.length = 0; },
         setVehicle(id) { vehicle = id; },
         setSpeed(value) { speed = value; },
+        setCoupling(pulling, pulled) { truckAttached = pulling; trailerAttached = pulled; },
         move(id, y) { positions.get(id).y = y; },
+        remove(id) { positions.delete(id); },
         named(name) { return calls.filter(call => call.name === name); }
     };
 }
@@ -117,7 +131,11 @@ function checkEntity(id) {
     assert.equal(typeof id.b, "bigint");
 }
 
-test("creates the known pair behind the hauler and attaches with parameter 1.0", () => {
+function contains(game, text) {
+    return game.messages.some(line => line.includes(text));
+}
+
+test("creates the known pair and reports its native baseline without active coupling", () => {
     const game = createGame();
     const { hauler, trailer } = prepare(game);
     const position = game.spawns[1].at;
@@ -127,17 +145,123 @@ test("creates the known pair behind the hauler and attaches with parameter 1.0",
     assert.equal(game.spawns[1].heading, Math.PI / 2);
     checkEntity(hauler);
     checkEntity(trailer);
-    const before = game.messages.length;
-    game.press(3);
-    assert.ok(game.messages.length > before, "Ctrl+3 reports state");
-    game.press(4);
-    assert.deepEqual(game.named(ATTACH).map(c => c.args), [[hauler, trailer, 1]]);
-    game.wait();
-    game.press(5);
-    assert.deepEqual(game.named(DETACH).map(c => c.args), [[hauler]]);
+    assert.ok(contains(game, "Surveillance active : remorque détachée"), "baseline is reported");
+    assert.ok(contains(game, "Tracteur 0 / remorque 0"), "baseline includes native flags");
+    assert.equal(game.named(ATTACH).length, 0, "creation never attaches");
+    assert.equal(game.named(DETACH).length, 0, "creation never detaches");
 });
 
-test("refuses creation and hitch operations in invalid contexts", () => {
+test("detects native attach, detach and reattach automatically without diagnostic commands", () => {
+    const game = createGame();
+    prepare(game);
+    game.clearMessages();
+
+    game.setCoupling(true, true);
+    game.wait(40);
+    assert.ok(contains(game, "ATTELAGE DÉTECTÉ"), "native attach is reported");
+    assert.ok(contains(game, "Tracteur 1 / remorque 1"), "attach event contains flags");
+
+    game.clearMessages();
+    game.setCoupling(false, false);
+    game.wait(40);
+    assert.ok(contains(game, "DÉTELAGE DÉTECTÉ"), "native detach is reported");
+    assert.ok(contains(game, "Tracteur 0 / remorque 0"), "detach event contains flags");
+
+    game.clearMessages();
+    game.setCoupling(true, true);
+    game.wait(40);
+    assert.ok(contains(game, "ATTELAGE DÉTECTÉ"), "reattach is reported");
+    assert.equal(game.named(ATTACH).length, 0, "automatic detection never calls ATTACH");
+    assert.equal(game.named(DETACH).length, 0, "automatic detection never calls DETACH");
+});
+
+test("mixed native flags are reported as ambiguous without a false transition", () => {
+    const game = createGame();
+    prepare(game);
+    game.clearMessages();
+
+    game.setCoupling(true, false);
+    game.wait(40);
+    assert.ok(contains(game, "ambigu"), "mixed flags are surfaced");
+    assert.equal(contains(game, "ATTELAGE DÉTECTÉ"), false, "mixed flags do not confirm attach");
+    assert.equal(contains(game, "DÉTELAGE DÉTECTÉ"), false, "mixed flags do not confirm detach");
+
+    game.clearMessages();
+    game.setCoupling(true, true);
+    game.wait(40);
+    assert.ok(contains(game, "ATTELAGE DÉTECTÉ"), "both flags confirm attach after ambiguity");
+
+    game.clearMessages();
+    game.setCoupling(false, true);
+    game.wait(40);
+    assert.ok(contains(game, "ambigu"), "opposite mixed state is surfaced");
+    assert.equal(contains(game, "DÉTELAGE DÉTECTÉ"), false, "mixed state does not confirm detach");
+
+    game.clearMessages();
+    game.setCoupling(false, false);
+    game.wait(40);
+    assert.ok(contains(game, "DÉTELAGE DÉTECTÉ"), "both false flags confirm detach after ambiguity");
+});
+
+test("Ctrl+4 and Ctrl+5 are inert outside diagnostic mode", () => {
+    const game = createGame();
+    prepare(game);
+    game.clearMessages();
+    game.press(4);
+    game.wait(40);
+    assert.equal(game.named(ATTACH).length, 0, "Ctrl+4 cannot attach in normal mode");
+    assert.ok(contains(game, "réservées aux diagnostics"), "normal mode explains diagnostic gate");
+
+    game.setCoupling(true, true);
+    game.wait(40);
+    game.clearMessages();
+    game.press(5);
+    game.wait(40);
+    assert.equal(game.named(DETACH).length, 0, "Ctrl+5 cannot detach in normal mode");
+    assert.ok(contains(game, "réservées aux diagnostics"), "normal mode explains diagnostic gate");
+});
+
+test("Ctrl+8 unlocks diagnostic commands whose physical result is also auto-detected", () => {
+    const game = createGame();
+    const { hauler, trailer } = prepare(game);
+    game.press(8);
+    assert.ok(contains(game, "Diagnostics actifs"), "diagnostic mode is announced");
+
+    game.clearMessages();
+    game.press(4);
+    assert.deepEqual(game.named(ATTACH).map(c => c.args), [[hauler, trailer, 1]]);
+    game.wait(100);
+    assert.ok(contains(game, "ATTELAGE DÉTECTÉ"), "monitor observes the diagnostic attach");
+    assert.ok(contains(game, "Diagnostic : indicateurs concordants"), "diagnostic check confirms flags");
+
+    game.clearMessages();
+    game.press(5);
+    assert.deepEqual(game.named(DETACH).map(c => c.args), [[hauler]]);
+    game.wait(100);
+    assert.ok(contains(game, "DÉTELAGE DÉTECTÉ"), "monitor observes the diagnostic detach");
+    assert.ok(contains(game, "Diagnostic : indicateurs concordants"), "diagnostic check confirms flags");
+
+    game.press(8);
+    assert.ok(contains(game, "Diagnostics désactivés"), "diagnostic mode can be closed");
+    game.clearMessages();
+    game.press(4);
+    game.wait(40);
+    assert.equal(game.named(ATTACH).length, 1, "leaving diagnostic mode blocks active commands again");
+});
+
+test("disabling diagnostic mode cancels its pending result without disabling automatic detection", () => {
+    const game = createGame();
+    prepare(game);
+    game.press(8);
+    game.press(4);
+    game.press(8);
+    game.wait(100);
+    assert.equal(game.named(ATTACH).length, 1, "the command was sent while diagnostic mode was active");
+    assert.ok(contains(game, "ATTELAGE DÉTECTÉ"), "native transition is still observed automatically");
+    assert.equal(contains(game, "Diagnostic : indicateurs concordants"), false, "cancelled diagnostic check is not reported");
+});
+
+test("refuses creation and active commands in invalid contexts", () => {
     const game = createGame();
     game.press(2);
     assert.equal(game.spawns.length, 0, "no trailer on foot");
@@ -152,6 +276,7 @@ test("refuses creation and hitch operations in invalid contexts", () => {
     game.setSpeed(0);
     game.press(2);
     assert.equal(game.spawns.length, 2);
+    game.press(8);
     game.setSpeed(5);
     game.press(4);
     assert.equal(game.named(ATTACH).length, 0, "no attachment while moving");
@@ -164,7 +289,7 @@ test("refuses creation and hitch operations in invalid contexts", () => {
     game.setVehicle(hauler);
     game.press(4);
     assert.equal(game.named(ATTACH).length, 1);
-    game.wait();
+    game.wait(100);
     game.setSpeed(5);
     game.press(5);
     assert.equal(game.named(DETACH).length, 0, "no detachment while moving");
@@ -176,16 +301,13 @@ test("refuses creation and hitch operations in invalid contexts", () => {
 
 test("held shortcuts do not repeat side effects; reset forgets the pair", () => {
     const game = createGame();
+    prepare(game);
+    game.press(8);
     function hold(key) {
         game.frame([CTRL, 0x30 + key]);
         for (let i = 0; i < 100; i++) game.frame([CTRL, 0x30 + key]);
         game.frame();
     }
-    hold(1);
-    assert.equal(game.spawns.length, 1);
-    game.setVehicle(game.spawns[0].id);
-    hold(2);
-    assert.equal(game.spawns.length, 2);
     hold(4);
     assert.equal(game.named(ATTACH).length, 1);
     hold(5);
@@ -212,26 +334,43 @@ test("optional probe only receives known bigint entities", () => {
     assert.equal(game.named(DETACH).length, 0);
 });
 
-test("a void response without a physical change is not success", () => {
+test("a void diagnostic response without a physical change is not success", () => {
     const game = createGame({ ignoreAttach: true });
     prepare(game);
+    game.press(8);
     game.press(4);
     game.press(4);
-    game.wait();
+    game.wait(100);
     assert.equal(game.named(ATTACH).length, 1);
-    assert.ok(game.messages.some(line => line.includes("non confirmé")));
+    assert.ok(contains(game, "non confirmé"));
+    assert.equal(contains(game, "ATTELAGE DÉTECTÉ"), false, "no automatic attach is invented");
     game.press(5);
     assert.equal(game.named(DETACH).length, 0);
 });
 
-test("refuses excessive distance or angle", () => {
+test("diagnostic commands refuse excessive distance or angle", () => {
     const game = createGame();
     const { trailer } = prepare(game);
+    game.press(8);
     game.move(trailer, 500);
     game.press(4);
     assert.equal(game.named(ATTACH).length, 0);
     const rotated = createGame({ trailerAngle: 0 });
     prepare(rotated);
+    rotated.press(8);
     rotated.press(4);
     assert.equal(rotated.named(ATTACH).length, 0);
+});
+
+test("trailer disappearance is reported as lost, not as a native detachment", () => {
+    const game = createGame();
+    const { trailer } = prepare(game);
+    game.setCoupling(true, true);
+    game.wait(40);
+    game.clearMessages();
+    game.remove(trailer);
+    game.wait(40);
+    assert.ok(contains(game, "Remorque perdue"), "lost trailer is surfaced");
+    assert.equal(contains(game, "DÉTELAGE DÉTECTÉ"), false, "disappearance is not a native detach");
+    assert.equal(game.named(DETACH).length, 0);
 });

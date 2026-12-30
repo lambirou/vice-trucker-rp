@@ -1,106 +1,80 @@
 # Vice Trucker RP
 
-Laboratoire d'attelage pour ViceJS 0.38.0. Le script crée un tracteur Hauler et une remorque trailers, puis permet de tester les commandes d'attelage et de dételage en session.
+Vice Trucker RP est un mod solo de transport routier pour **GTA VI**, développé en TypeScript avec ViceJS. L’objectif est de faire vivre le métier de routier, du choix du fret à la recherche d’un chargement pour le trajet retour. La conduite et les manœuvres s’appuient sur la physique du jeu.
 
-Version du script 0.0.1. Node 22 ou plus récent est requis pour la compilation.
+**Version 0.0.2 · Prototype jouable hors ligne**
 
-## Installation
+Créez un Hauler et une semi-remorque, reculez pour les atteler et utilisez la commande native pour dételer. Le mod détecte les changements, les affiche à l’écran et les inscrit dans `ViceHook.log`.
 
-1. Depuis la racine du dépôt, installez les dépendances avec npm ci puis lancez les tests et la compilation.
+[Résultats en jeu](docs/tests-0.0.2.md) · [Étude de conception](docs/vice-trucker-rp.md) · [Persistance de carrière](docs/persistence.md)
+
+## Où en est le projet ?
+
+| Étape | État |
+|---|---|
+| Créer un tracteur et une remorque de test | Disponible avec les modèles `hauler` et `trailers` |
+| Détecter l’attelage, le dételage et le réattelage | Testé en jeu, quatre attelages détectés et trois dételages sur trois confirmés visuellement |
+| Identifier la remorque du contrat parmi plusieurs véhicules | À vérifier avant de valider automatiquement une livraison |
+| Choisir une mission, rejoindre un quai et recevoir un paiement | Envisagé pour la première tournée jouable |
+| Retrouver sa carrière après une nouvelle session | À l’étude, aucune sauvegarde de carrière dans cette version |
+
+Le projet s’inspire de [Trucking Missions de Guadmaz](https://www.gta5-mods.com/scripts/trucking-missions) et d’Euro Truck Simulator 2. Les contrats envisagés donnent une suite aux décisions du joueur. Par exemple, prévenir un client d’un retard pourrait préserver une offre de fret pour le retour.
+
+## Installer le prototype
+
+La configuration testée utilise Windows, Vodka Continued 1.1.5 en mode Legacy, ViceHook 0.38.0 et ViceJS. Le jeu et ces composants doivent déjà être installés. Le dépôt fournit les sources du mod. Pour compiler, utilisez Node.js 22 ou plus récent et npm.
+
+Depuis la racine du dépôt, jeu fermé, remplacez le chemin d’exemple par le dossier qui contient `ViceHook.dll` et `ViceJS.asi`.
 
 ```powershell
+$mods = 'D:\Jeux\Vodka Continued\mods'
 npm ci
 npm test
+if ($LASTEXITCODE -eq 0) { node tools/install.mjs deploy "$mods" }
 ```
 
-2. Déployez le bundle dans le dossier mods de ViceJS. Sa présence y est vérifiée avec les fichiers ViceJS.asi et ViceHook.dll.
+Le programme installe `dist/vice-trucker-rp.js` dans `mods/js/`. Il refuse de remplacer un fichier modifié ou non reconnu. Au lancement, cherchez `[VTRP] Vice Trucker RP 0.0.2 prêt` dans `mods/ViceHook.log`.
 
-```powershell
-node tools/install.mjs deploy "<dossier-mods>"
-```
+Pour désinstaller le script avec la même variable PowerShell, lancez `node tools/install.mjs uninstall "$mods"`.
 
-Le déploiement copie dist/vice-trucker-rp.js dans le sous-dossier js du dossier mods. L'opération refuse d'écraser un fichier modifié ou non géré. L'écriture passe par un fichier temporaire puis un renommage.
+## Faire une première manœuvre
 
-La désinstallation retire le script installé seulement lorsque son contenu correspond au bundle suivi.
+Choisissez une aire plane et dégagée. Utilisez les chiffres de la rangée supérieure du clavier.
 
-```powershell
-node tools/install.mjs uninstall "<dossier-mods>"
-```
+1. À pied, appuyez sur **Ctrl+1**. Le Hauler apparaît 8 m devant vous.
+2. Prenez le volant et immobilisez le camion. **Ctrl+2** crée la remorque 14 m derrière le tracteur et démarre le suivi.
+3. Reculez lentement dans l’axe. Lorsque **ATTELAGE DÉTECTÉ** apparaît, avancez doucement pour vérifier que la remorque suit.
+4. Arrêtez-vous et appuyez sur **la droite de la croix directionnelle** de la manette. Après **DÉTELAGE DÉTECTÉ**, avancez de quelques mètres. La remorque doit rester sur place.
+5. Reculez pour la reprendre. Le suivi continue avec les mêmes véhicules.
 
-## Premier essai hors ligne
+Le premier relevé concordant sert de référence. Le mod vérifie ensuite les indicateurs du tracteur et de la remorque toutes les 250 ms. Deux relevés successifs à `1/1` ou `0/0` confirment un changement. Un état mixte conserve le dernier état confirmé. La disparition d’un véhicule interrompt le suivi.
 
-Choisissez une zone plate, large et dégagée de la circulation. Un parking vide ou une grande surface libre convient à la création des deux véhicules et aux manœuvres d'alignement.
+**Limite du prototype** — Les deux indicateurs décrivent chaque véhicule séparément. Si deux ensembles routiers sont proches, ils ne suffisent pas à prouver que le Hauler tire la remorque prévue. Le suivi concerne uniquement les véhicules créés avec Ctrl+1 et Ctrl+2.
 
-1. Chargez une partie hors ligne et mettez-vous à pied dans la zone dégagée.
-2. Appuyez sur Ctrl+1 pour créer le Hauler devant le joueur.
-3. Montez au volant du Hauler et arrêtez-vous complètement.
-4. Appuyez sur Ctrl+2 pour créer la remorque derrière le tracteur.
-5. Alignez le tracteur avec la remorque, puis utilisez Ctrl+3 pour lire distance, angle et indicateurs d'attelage.
-6. Si les deux indicateurs sont à 0, demandez l'attelage avec Ctrl+4. Attendez le contrôle, puis avancez doucement. Si les deux indicateurs sont déjà à 1 après la marche arrière, vérifiez directement que la remorque suit.
-7. Immobilisez l'ensemble, pressez Ctrl+5 puis attendez le contrôle. Avancez de quelques mètres. La remorque doit rester sur place. Recommencez le cycle pour vérifier le réattelage.
+## Mesures et diagnostics
 
-En cas de doute, gardez une copie des lignes [VTRP] et ViceJS du fichier mods/ViceHook.log avec les valeurs avant et après chaque commande. Un état 1/0 ou 0/1 est ambigu. Isolez le couple des autres véhicules.
-
-## Raccourcis clavier
-
-Utilisez les chiffres de la rangée supérieure du clavier principal, associés à Ctrl. Le script détecte Ctrl ainsi que les variantes gauche et droite fournies par l'hôte.
-
-| Raccourci | Action |
+| Raccourci | Fonction |
 |---|---|
-| Ctrl+1 | Crée le Hauler devant le joueur lorsque le joueur est à pied |
-| Ctrl+2 | Crée la remorque derrière le Hauler lorsque le joueur tient le volant et que le tracteur est arrêté |
-| Ctrl+3 | Affiche les indicateurs d'attelage, la distance et l'angle entre tracteur et remorque |
-| Ctrl+4 | Envoie l'attelage avec le paramètre expérimental 1.0 |
-| Ctrl+5 | Envoie le détachement |
-| Ctrl+6 | Remet le suivi à zéro et conserve les véhicules en place |
-| Ctrl+7 | Affiche la sonde expérimentale d'attachement dans les deux sens entre tracteur et remorque |
+| Ctrl+3 | Afficher les deux indicateurs, la distance et l’angle |
+| Ctrl+6 | Oublier les véhicules sans les supprimer et reprendre après une erreur |
+| Ctrl+7 | Interroger la relation entre les véhicules dans les deux sens, à titre expérimental |
+| Ctrl+8 | Activer ou quitter le mode diagnostic, désactivé au démarrage |
+| Ctrl+4 et Ctrl+5 | En mode diagnostic uniquement, demander respectivement l’attelage ou le dételage forcé |
 
-## Contrôles intégrés
+Les commandes forcées exigent que le joueur conduise le Hauler, que les deux véhicules soient à l’arrêt et que la distance ne dépasse pas 16 m. Pour atteler, l’angle maximal est de 25°. Le contrôle à 1,5 s renseigne sur les indicateurs. Vérifiez aussi le mouvement réel des véhicules.
 
-- Le joueur doit tenir le volant du Hauler de test pour créer la remorque, atteler ou dételer.
-- Le tracteur et la remorque doivent être arrêtés. La vitesse absolue tolérée reste inférieure à 0,3 m/s.
-- L'attelage exige une distance inférieure ou égale à 16 m et un angle inférieur ou égal à 25 degrés.
-- Le script surveille le couple toutes les 250 ms et signale tout changement des indicateurs.
-- Après Ctrl+4 ou Ctrl+5, un contrôle suit 1,5 s plus tard. Les indicateurs concordants demandent toujours une vérification visuelle, car les natives void employées ne prouvent ni la réussite ni l'identité du couple.
-- Une erreur relevée pendant le tick met le script en pause. Ctrl+6 remet le suivi à zéro et reprend le fonctionnement.
-- Ctrl+6 oublie le couple suivi sans supprimer les véhicules créés.
+En cas d’échec de création avec ViceHook 0.38.0, fermez complètement le jeu avant de recharger une sauvegarde.
 
-## État de validation
+## Développer et tester
 
-La vérification TypeScript et la compilation du bundle passent. La simulation du contrat vh sous Node couvre la création, les refus en contexte invalide, la sonde Ctrl+7 et le déploiement réversible. Les essais hors jeu ont également couvert dix cycles simulés dans QuickJS avec des fonctions natives factices.
+Le code suit les principes SOLID. Les règles de conduite et de détection peuvent être testées sans lancer le jeu.
 
-Les tests physiques dans le jeu restent à faire. Validez en particulier l'apparition des deux modèles, le placement de la remorque, l'attelage réel, le détachement et le comportement en circulation.
-
-## Limites
-
-- La création repose sur les modèles fixes hauler et trailers. La remorque apparaît à 14 m derrière le tracteur et le Hauler à 8 m devant le joueur à pied.
-- Le script suit uniquement le couple créé par Ctrl+1 et Ctrl+2. Il utilise les références d'entités de la session courante et purge un véhicule dès sa disparition.
-- Aucune recherche de remorque existante dans la circulation n'est effectuée.
-- Ctrl+7 reste une sonde expérimentale. Ses résultats complètent les indicateurs produits par Ctrl+3 sans remplacer le contrôle visuel.
-- En cas de création refusée, le message invite à consulter ViceHook.log. Avec ViceHook 0.38.0, après un échec de création, évitez de recharger une sauvegarde avant la fermeture complète du jeu.
-- Aucune donnée de carrière n'est persistée. Le détail de cette limite et la piste d'API de stockage figurent dans la [documentation de persistance](docs/persistence.md).
-
-## Commandes utiles
-
-```powershell
-npm run typecheck
-npm run build
-npm test
-```
-
-La commande de test reconstruit le bundle avant de lancer la suite Node.
-
-## Architecture et conventions
-
-Les dépendances vont des adaptateurs vers l’application et de l’application vers le domaine. Le point d’entrée assemble les composants. Le bundle reste un seul fichier autonome.
-
-| Emplacement | Responsabilité |
+| Dossier | Rôle |
 |---|---|
-| [Domaine](src/domain/hitch.ts) | Règles pures de vitesse, distance, angle et cohérence des indicateurs. Aucun accès au moteur, au clavier ou au texte affiché. |
-| [Session](src/application/session.ts) | Suivi de la paire, demandes du joueur, surveillance périodique et contrôle différé. Chaque instance possède son état. |
-| [Contrats](src/application/ports.ts) | Interfaces Fleet, Coupling et Display fournies à la session. Les identifiants des véhicules restent opaques. |
-| [Adaptateur véhicules](src/adapters/vehicles.ts) | Appels natifs, modèles, comparaison des deux composantes BigInt et mesures. |
-| [Adaptateur de session](src/adapters/vicejs.ts) | Raccourcis, horloge, gestion des erreurs, textes et journal. |
-| [Point d’entrée](src/main.ts) | Injection des implémentations et démarrage. |
+| [Domaine](src/domain/) | Règles d’attelage et confirmation des transitions |
+| [Application](src/application/) | Session, suivi périodique et interfaces du moteur et de l’affichage |
+| [Adaptateurs](src/adapters/) | Appels ViceJS, raccourcis, journal et notifications |
+| [Point d’entrée](src/main.ts) | Assemblage des composants |
+| [Tests](tests/) | Règles métier, simulation de ViceJS et installation réversible |
 
-Pour modifier une condition de dételage, commencer par un test dans tests/domain.test.cjs. Pour remplacer un appel natif, modifier l’adaptateur et vérifier le bundle avec le faux moteur de tests/hitch.test.cjs. La compilation contrôle le domaine seul, puis le cœur sans les déclarations ViceJS, puis le projet entier. Une future sauvegarde de carrière aura son propre contrat quand son premier cas d’usage sera défini.
+`npm run typecheck` vérifie successivement le domaine, le cœur sans ViceJS et le projet complet. `npm run build` produit un fichier JavaScript autonome. `npm test` reconstruit ce fichier et exécute les tests. Pour vérifier un changement de physique en jeu, suivez le [protocole de la 0.0.2](docs/tests-0.0.2.md).

@@ -6,7 +6,7 @@ Vice Trucker RP est un mod solo de transport routier pour **GTA VI**, développ�
 
 Créez un Hauler et une semi-remorque, reculez pour les atteler et utilisez la commande native pour dételer. Le mod détecte les changements, les affiche à l’écran et les inscrit dans `ViceHook.log`.
 
-[Résultats en jeu](docs/tests-0.0.2.md) · [Étude de conception](docs/vice-trucker-rp.md) · [Persistance de carrière](docs/persistence.md)
+[Tâches du prototype](docs/taches.md) · [Résultats en jeu](docs/tests-0.0.2.md) · [Étude de conception](docs/vice-trucker-rp.md) · [Persistance de carrière](docs/persistence.md)
 
 ## Où en est le projet ?
 

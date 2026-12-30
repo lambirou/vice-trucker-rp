@@ -11,7 +11,7 @@ tags:
 
 **Étude de faisabilité du 30 décembre 2026**
 
-Cette étude décrit les hypothèses initiales. Le [README](../README.md) présente la version disponible et le [compte rendu de la 0.0.2](tests-0.0.2.md) détaille les essais réalisés depuis.
+Cette étude décrit les hypothèses initiales. Le [plan de travail](taches.md) les décompose en tâches, sous-tâches et critères de validation. Le [README](../README.md) présente la version disponible et le [compte rendu de la 0.0.2](tests-0.0.2.md) détaille les essais réalisés depuis.
 
 ## Objectif
 

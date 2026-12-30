@@ -1,0 +1,20 @@
+{
+  "name": "vice-trucker-rp",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Laboratoire d'attelage pour ViceJS",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "npm run typecheck && node tools/build.mjs",
+    "test": "npm run build && node --test tests/*.test.cjs",
+    "deploy": "npm test && node tools/install.mjs deploy",
+    "uninstall": "node tools/install.mjs uninstall"
+  },
+  "devDependencies": {
+    "esbuild": "0.27.3",
+    "typescript": "5.9.3"
+  }
+}
